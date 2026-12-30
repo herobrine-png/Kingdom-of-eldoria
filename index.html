@@ -1,233 +1,125 @@
-
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kingdom of Eldoria 3D</title>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kingdom of Eldoria</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#111;font-family:Arial;color:white}
-#hud{position:absolute;top:12px;left:12px;background:#14251bd9;padding:12px;border-radius:12px;line-height:1.7}
-#help{position:absolute;top:12px;right:12px;background:#14251bd9;padding:10px;border-radius:10px;font-size:12px}
-#controls{position:absolute;bottom:20px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end}
-.pad{display:grid;grid-template-columns:repeat(3,48px);gap:5px}
-button{border:0;border-radius:12px;background:#ffffffbb;color:#15251b;font-size:20px;font-weight:bold;padding:12px}
-.action{display:flex;flex-direction:column;gap:8px}
-button:active{background:#d8c17b}
-</style>
-</head>
-<body>
-<div id="hud">
-<b>⚔ KINGDOM OF ELDORIA</b><br>
-❤️ Health: <span id="hp">100</span><br>
-🌲 Wood: <span id="wood">0</span><br>
-🪨 Stone: <span id="stone">0</span><br>
-⭐ Level: 1<br>
-<span id="message">Explore the island!</span>
-</div>
-<div id="help">WASD / Arrow keys<br>Drag screen to rotate camera<br>Collect resources nearby</div>
-
-<div id="controls">
-<div class="pad">
-<div></div><button data-key="w">▲</button><div></div>
-<button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
-</div>
-<div class="action">
-<button id="collect">🪓 Collect</button>
-<button id="attack">⚔ Attack</button>
-</div>
-</div>
-
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8bc9ed);
-scene.fog = new THREE.Fog(0x8bc9ed,45,110);
-
-const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-document.body.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x536b42,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(20,35,15);
-sun.castShadow=true;
-scene.add(sun);
-
-// Island
-const ground=new THREE.Mesh(
-new THREE.CircleGeometry(55,80),
-new THREE.MeshStandardMaterial({color:0x55934a})
-);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-// Water
-const water=new THREE.Mesh(
-new THREE.CircleGeometry(100,80),
-new THREE.MeshStandardMaterial({color:0x267eaa})
-);
-water.rotation.x=-Math.PI/2;
-water.position.y=-.4;
-scene.add(water);
-
-// Player
-const player=new THREE.Group();
-const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(.48,.8,4,8),
-new THREE.MeshStandardMaterial({color:0x3159a0})
-);
-body.position.y=1;
-body.castShadow=true;
-player.add(body);
-
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(.34,16,16),
-new THREE.MeshStandardMaterial({color:0xe6b78d})
-);
-head.position.y=1.85;
-player.add(head);
-scene.add(player);
-
-// Resources
-const resources=[];
-function makeTree(x,z){
-const tree=new THREE.Group();
-const trunk=new THREE.Mesh(
-new THREE.CylinderGeometry(.22,.32,2,8),
-new THREE.MeshStandardMaterial({color:0x714524})
-);
-trunk.position.y=1;
-tree.add(trunk);
-const leaves=new THREE.Mesh(
-new THREE.ConeGeometry(1.4,3,8),
-new THREE.MeshStandardMaterial({color:0x176d35})
-);
-leaves.position.y=3;
-tree.add(leaves);
-tree.position.set(x,0,z);
-scene.add(tree);
-resources.push({obj:tree,type:'wood',amount:1});
-}
-function makeRock(x,z){
-const rock=new THREE.Mesh(
-new THREE.DodecahedronGeometry(1,0),
-new THREE.MeshStandardMaterial({color:0x777d83})
-);
-rock.position.set(x,.7,z);
-rock.scale.set(1.3,.8,1);
-rock.castShadow=true;
-scene.add(rock);
-resources.push({obj:rock,type:'stone',amount:1});
-}
-for(let i=0;i<35;i++){
-let a=Math.random()*Math.PI*2;
-let r=8+Math.random()*40;
-makeTree(Math.cos(a)*r,Math.sin(a)*r);
-}
-for(let i=0;i<22;i++){
-let a=Math.random()*Math.PI*2;
-let r=5+Math.random()*42;
-makeRock(Math.cos(a)*r,Math.sin(a)*r);
-}
-
-let wood=0,stone=0,angle=0;
-const keys={};
-const hp=document.getElementById('hp');
-const message=document.getElementById('message');
-
-function updateHUD(){
-document.getElementById('wood').textContent=wood;
-document.getElementById('stone').textContent=stone;
-}
-function nearest(){
-let best=null,dist=4;
-for(const item of resources){
-const d=player.position.distanceTo(item.obj.position);
-if(d<dist){dist=d;best=item;}
-}
-return best;
-}
-function collect(){
-const item=nearest();
-if(!item){message.textContent='Move closer to a tree or rock!';return;}
-if(item.type==='wood')wood+=item.amount;
-else stone+=item.amount;
-scene.remove(item.obj);
-resources.splice(resources.indexOf(item),1);
-updateHUD();
-message.textContent='Resource collected!';
-}
-document.getElementById('collect').onclick=collect;
-document.getElementById('attack').onclick=()=>{
-message.textContent='No monsters nearby yet!';
-};
-
-document.querySelectorAll('[data-key]').forEach(b=>{
-const k=b.dataset.key;
-b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;});
-b.addEventListener('pointerup',()=>keys[k]=false);
-b.addEventListener('pointerleave',()=>keys[k]=false);
-});
-
-window.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-// Drag to rotate camera
-let dragging=false,lastX=0;
-renderer.domElement.addEventListener('pointerdown',e=>{
-dragging=true;lastX=e.clientX;
-});
-window.addEventListener('pointerup',()=>dragging=false);
-window.addEventListener('pointermove',e=>{
-if(dragging){
-angle-=(e.clientX-lastX)*.008;
-lastX=e.clientX;
-}
-});
-
-const clock=new THREE.Clock();
-function animate(){
-requestAnimationFrame(animate);
-const dt=Math.min(clock.getDelta(),.05);
-let forward=0,side=0;
-if(keys.w||keys.arrowup)forward=1;
-if(keys.s||keys.arrowdown)forward=-1;
-if(keys.a||keys.arrowleft)side=-1;
-if(keys.d||keys.arrowright)side=1;
-
-const direction=new THREE.Vector3(
-Math.sin(angle)*forward+Math.cos(angle)*side,
-0,
-Math.cos(angle)*forward-Math.sin(angle)*side
-);
-if(direction.length()>0){
-direction.normalize();
-player.position.addScaledVector(direction,dt*7);
-player.rotation.y=Math.atan2(direction.x,direction.z);
-}
-const dist=9;
-camera.position.set(
-player.position.x+Math.sin(angle)*dist,
-player.position.y+6,
-player.position.z+Math.cos(angle)*dist
-);
-camera.lookAt(player.position.x,player.position.y+1,player.position.z);
-renderer.render(scene,camera);
-}
-animate();
-
-window.addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-});
-</script>
-</body>
-</html>
+body{margin:0;overflow:hidden;background:#000;font-family:Arial;color:#fff}
+#hud{position:fixed;top:5px;left:5px;background:rgba(0,0,0,.55);padding:8px;border-radius:10px;font-size:13px;z-index:5}
+#msg{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:20px;z-index:5;font-size:14px}
+.btn{position:fixed;z-index:6;border:0;border-radius:50%;width:62px;height:62px;font-size:24px;background:rgba(255,215,0,.85)}
+#atk{right:15px;bottom:85px}#use{right:90px;bottom:20px}#menuBtn{right:15px;bottom:15px}
+#joy{position:fixed;left:20px;bottom:20px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.2);z-index:6}
+#stick{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#fff}
+#menu{position:fixed;inset:8% 5%;background:rgba(20,15,5,.95);border:2px solid gold;border-radius:15px;padding:12px;z-index:10;display:none;overflow:auto}
+#menu button{display:block;width:100%;margin:6px 0;padding:11px;border-radius:10px;border:0;background:#ffd700;font-weight:bold}
+#rotate{position:fixed;inset:0;background:#111;z-index:20;display:none;align-items:center;justify-content:center;font-size:24px;text-align:center}
+@media(orientation:portrait){#rotate{display:flex}}
+</style></head><body>
+<div id="rotate">📱 Phone ulta karo<br>Landscape mein khelo</div>
+<div id="hud"></div><div id="msg">Village mein ghoomo, USE dabao</div>
+<div id="joy"><div id="stick"></div></div>
+<button class="btn" id="atk">⚔️</button><button class="btn" id="use">✋</button><button class="btn" id="menuBtn">🎒</button>
+<div id="menu">
+<h2>🎒 Inventory / Craft / Kingdom</h2><p id="inv"></p>
+<button onclick="craft('sword')">Craft Sword (5 Wood + 5 Stone)</button>
+<button onclick="craft('axe')">Craft Axe (3 Wood + 2 Stone)</button>
+<button onclick="craft('pickaxe')">Craft Pickaxe (3 Wood + 3 Stone)</button>
+<button onclick="upgrade()">Upgrade Hero (50 Coins)</button>
+<button onclick="hire('Archer 🏹')">Hire Archer (40 Coins)</button>
+<button onclick="hire('Swordsman ⚔️')">Hire Swordsman (40 Coins)</button>
+<button onclick="hire('Cavalry 🐎')">Hire Cavalry (80 Coins)</button>
+<button onclick="hire('Gunman 🔫')">Hire Gunman (100 Coins)</button>
+<button onclick="toggleMenu()">Close</button></div>
+<script>
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,40,160);
+let cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+let ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x335533,1.1));
+let sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(30,50,20);scene.add(sun);
+function box(x,y,z,w,h,d,c){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
+function cyl(x,y,z,r,h,c){let m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
+function cone(x,y,z,r,h,c){let m=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
+box(0,-.5,0,180,1,180,0x3da33d);box(150,-.5,0,140,1,180,0xe6c15a);box(-150,-.5,0,140,1,180,0xdff4ff);
+for(let i=-40;i<=40;i+=4){if(Math.abs(i)>5)box(i,3,40,4,6,2,0x888888);box(i,3,-40,4,6,2,0x888888);box(-40,3,i,2,6,4,0x888888);box(40,3,i,2,6,4,0x888888)}
+cyl(0,1,0,6,2,0xaaaaaa);cyl(0,2,0,5,.5,0x2196f3);cyl(0,4,0,.6,6,0xcccccc);cone(0,8,0,2,3,0x2196f3);
+let houses=[];
+function house(x,z,big,name){box(x,3,z,big?16:9,6,big?12:8,0xf3e2b3);cone(x,9,z,big?12:7,6,big?0xffd700:0xb33a2b);box(x,2,z+(big?6.1:4.1),2.5,4,.3,0x5d3317);houses.push({x,z,name,big})}
+house(0,-28,true,'City Hall');house(-22,-20,false,'House');house(22,-20,false,'House');house(-24,15,false,'Shop');house(24,15,false,'House');house(-15,28,false,'House');house(16,28,false,'House');
+let trees=[],stones=[];
+for(let i=0;i<70;i++){let x=(Math.random()-.5)*320,z=(Math.random()-.5)*160;if(Math.abs(x)<45&&Math.abs(z)<45)continue;
+let ice=x<-80,des=x>80;cyl(x,2,z,.5,4,0x6b3a1f);let t=cone(x,7,z,2.5,7,ice?0xbfefff:des?0x2e8b57:0x177a2e);trees.push({x,z,m:t,hp:3})}
+for(let i=0;i<45;i++){let x=(Math.random()-.5)*320,z=(Math.random()-.5)*160;if(Math.abs(x)<45&&Math.abs(z)<45)continue;
+let s=box(x,1,z,2.5,2,2.5,0x777777);stones.push({x,z,m:s,hp:3})}
+let player=new THREE.Group();scene.add(player);
+let body=box(0,0,0,1.2,1.8,.7,0x2456c8);player.add(body);body.position.y=1.6;
+let head=box(0,0,0,.8,.8,.8,0xffcc99);player.add(head);head.position.y=3;
+let crown=cone(0,0,0,.6,.7,0xffd700);player.add(crown);crown.position.y=3.8;
+let sword=box(0,0,0,.15,1.8,.15,0xdddddd);player.add(sword);sword.position.set(1,1.8,0);sword.rotation.z=-.7;
+player.position.set(0,0,18);
+let npcs=[],monsters=[],soldiers=[];
+function person(x,z,c,emoji,type){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(1,1.7,.6),new THREE.MeshLambertMaterial({color:c}));b.position.y=1.5;g.add(b);
+let h=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),new THREE.MeshLambertMaterial({color:0xffcc99}));h.position.y=2.8;g.add(h);g.position.set(x,0,z);scene.add(g);
+let o={x,z,m:g,emoji,type};npcs.push(o);return o}
+person(6,5,0xff9800,'🧑‍🌾','trade');person(-7,6,0x9c27b0,'🧙','task');person(3,-18,0xffd700,'👑','king');person(-18,10,0x00bcd4,'🧑','task');person(18,10,0xe91e63,'👩','trade');
+function monster(x,z,c,skill,hp,boss){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(boss?4:2,boss?4:2.2,boss?3:2),new THREE.MeshLambertMaterial({color:c}));b.position.y=boss?2.5:1.5;g.add(b);
+let e=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.2),new THREE.MeshBasicMaterial({color:0xff0000}));e.position.set(-.5,2.2,1.1);g.add(e);
+let e2=e.clone();e2.position.x=.5;g.add(e2);g.position.set(x,0,z);scene.add(g);
+monsters.push({x,z,m:g,skill,hp,max:hp,boss:!!boss})}
+monster(0,65,0xff5722,'🔥 Fire',60);monster(25,70,0x4caf50,'☠️ Poison',50);monster(-25,70,0x795548,'🪨 Rock',80);
+monster(120,0,0xff9800,'🔥 Desert Fire',90);monster(150,35,0xc98a2d,'🌪️ Sand Storm',90);
+monster(-120,0,0x81d4fa,'❄️ Ice',90);monster(-150,-35,0xffffff,'🥶 Freeze',100);
+box(0,5,95,10,10,2,0x222222);box(0,4,96,6,8,.5,0x9c27b0);
+box(0,-.4,180,70,1,60,0x333333);for(let i=-35;i<=35;i+=5){box(i,4,150,5,8,2,0x222222);box(i,4,210,5,8,2,0x222222)}
+monster(0,195,0x111111,'👹 BOSS Shadow Blast',350,true);monster(-12,185,0x673ab7,'🔮 Magic',70);monster(12,185,0x673ab7,'🔮 Magic',70);
+let hp=100,coins=60,wood=0,stone=0,exp=0,level=1,dmg=12,task=0,inside=false;
+let inv={sword:false,axe:false,pickaxe:false};
+let msg=t=>document.getElementById('msg').innerText=t;
+function hud(){document.getElementById('hud').innerHTML=`👑 Lv ${level} | ❤️ ${Math.ceil(hp)}<br>🪙 ${coins} 🪵 ${wood} 🪨 ${stone}<br>⭐ EXP ${exp}/${level*100} ⚔️ DMG ${dmg}<br>🛡️ Soldiers ${soldiers.length}`;
+document.getElementById('inv').innerText=`Wood ${wood} | Stone ${stone} | Coins ${coins} | Sword ${inv.sword?'✅':'❌'} Axe ${inv.axe?'✅':'❌'} Pickaxe ${inv.pickaxe?'✅':'❌'}`}
+function gainExp(n){exp+=n;if(exp>=level*100){exp-=level*100;level++;hp=100;dmg+=5;msg('🎉 Level Up! Level '+level)}}
+function toggleMenu(){let m=document.getElementById('menu');m.style.display=m.style.display=='block'?'none':'block';hud()}
+document.getElementById('menuBtn').onclick=toggleMenu;
+function craft(t){let cost={sword:[5,5],axe:[3,2],pickaxe:[3,3]}[t];
+if(wood>=cost[0]&&stone>=cost[1]){wood-=cost[0];stone-=cost[1];inv[t]=true;if(t=='sword')dmg+=18;msg('✅ '+t+' ban gaya!')}else msg('❌ Wood/Stone kam hai');hud()}
+function upgrade(){if(coins>=50){coins-=50;dmg+=8;hp=100;msg('💪 Hero upgrade ho gaya!')}else msg('❌ 50 coins chahiye');hud()}
+function hire(type){let price=type.includes('Cavalry')?80:type.includes('Gunman')?100:40;
+if(coins<price){msg('❌ Coins kam hain');return}coins-=price;
+let s=person(player.position.x+3,player.position.z+3,0x2e7d32,type,'soldier');s.type=type;soldiers.push(s);msg('✅ '+type+' hire ho gaya!');hud()}
+let joy={x:0,y:0},joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
+joyEl.addEventListener('touchmove',e=>{e.preventDefault();let r=joyEl.getBoundingClientRect(),t=e.touches[0];
+joy.x=Math.max(-1,Math.min(1,(t.clientX-r.left-55)/40));joy.y=Math.max(-1,Math.min(1,(t.clientY-r.top-55)/40));
+stick.style.left=(35+joy.x*32)+'px';stick.style.top=(35+joy.y*32)+'px'},{passive:false});
+joyEl.addEventListener('touchend',()=>{joy.x=joy.y=0;stick.style.left='35px';stick.style.top='35px'});
+function near(o,d){return Math.hypot(player.position.x-o.x,player.position.z-o.z)<d}
+document.getElementById('atk').onclick=()=>{
+let t=trees.find(o=>near(o,5));if(t){t.hp-=inv.axe?3:1;if(t.hp<=0){scene.remove(t.m);trees.splice(trees.indexOf(t),1);wood+=4;msg('🪵 +4 Wood')}hud();return}
+let s=stones.find(o=>near(o,5));if(s){s.hp-=inv.pickaxe?3:1;if(s.hp<=0){scene.remove(s.m);stones.splice(stones.indexOf(s),1);stone+=4;msg('🪨 +4 Stone')}hud();return}
+let m=monsters.find(o=>near(o,6));if(m){m.hp-=dmg;msg(m.skill+' Monster HP '+Math.max(0,m.hp));
+if(m.hp<=0){scene.remove(m.m);monsters.splice(monsters.indexOf(m),1);let reward=m.boss?300:35;coins+=reward;gainExp(m.boss?150:35);msg('🎉 Monster hara! +'+reward+' coins')}hud();return}
+msg('⚔️ Paas koi tree, stone ya monster nahi')};
+document.getElementById('use').onclick=()=>{
+if(inside){player.position.set(0,0,18);inside=false;msg('Village wapis aa gaye');return}
+let h=houses.find(o=>near(o,8));if(h){inside=true;player.position.set(0,0,-105);msg('🏠 '+h.name+' ke andar ho. USE dabao bahir janay ke liye');return}
+let n=npcs.find(o=>near(o,5));
+if(n){if(n.type=='trade'){if(wood>=5){wood-=5;coins+=30;msg('🤝 Trade! 5 Wood = 30 Coins')}else msg('🧑‍🌾 Mujhe 5 Wood do, 30 Coins dunga')}
+else if(n.type=='task'){if(task==0){task=1;msg('📜 Task: 1 Monster maro')}else{msg('📜 Task complete, +40 Coins');coins+=40;gainExp(30);task=0}}
+else if(n.type=='king')msg('👑 City Hall: Apna kingdom banao, soldiers hire karo!');
+hud();return}
+if(Math.hypot(player.position.x,player.position.z-95)<8){player.position.set(0,0,160);msg('🕳️ Dungeon! Boss ko maro 👹');return}
+if(player.position.z>145&&Math.hypot(player.position.x,player.position.z-155)<8){player.position.set(0,0,88);msg('Dungeon se bahir');return}
+msg('✋ Ghar, villager ya dungeon ke paas ja kar USE dabao')};
+box(0,-.5,-110,30,1,25,0x8d6e63);box(0,4,-122,30,8,1,0xf3e2b3);box(-8,1,-112,5,2,3,0x795548);box(8,1,-112,4,2,6,0x3f51b5);cyl(0,1,-108,2,2,0xffd700);
+function loop(){requestAnimationFrame(loop);
+player.position.x+=joy.x*.28;player.position.z+=joy.y*.28;
+if(joy.x||joy.y)player.rotation.y=Math.atan2(joy.x,joy.y);
+cam.position.set(player.position.x,18,player.position.z+24);cam.lookAt(player.position.x,2,player.position.z-5);
+monsters.forEach(m=>{let d=Math.hypot(player.position.x-m.x,player.position.z-m.z);
+if(d<28&&d>3){m.x+=(player.position.x-m.x)/d*.07;m.z+=(player.position.z-m.z)/d*.07}
+if(d<=3.5)hp-=.08;m.m.position.set(m.x,0,m.z);m.m.lookAt(player.position.x,0,player.position.z)});
+soldiers.forEach((s,i)=>{let tx=player.position.x+(i%4-1.5)*3,tz=player.position.z+4+Math.floor(i/4)*3;
+s.x+=(tx-s.x)*.05;s.z+=(tz-s.z)*.05;s.m.position.set(s.x,0,s.z)});
+if(hp<=0){hp=100;coins=Math.max(0,coins-20);player.position.set(0,0,18);msg('💀 Tum mar gaye! Village mein respawn')}
+hud();ren.render(scene,cam)}
+loop();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+</script></body></html>
