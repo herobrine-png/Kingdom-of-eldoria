@@ -5,121 +5,179 @@
 <style>
 body{margin:0;overflow:hidden;background:#000;font-family:Arial;color:#fff}
 #hud{position:fixed;top:5px;left:5px;background:rgba(0,0,0,.55);padding:8px;border-radius:10px;font-size:13px;z-index:5}
-#msg{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:20px;z-index:5;font-size:14px}
-.btn{position:fixed;z-index:6;border:0;border-radius:50%;width:62px;height:62px;font-size:24px;background:rgba(255,215,0,.85)}
-#atk{right:15px;bottom:85px}#use{right:90px;bottom:20px}#menuBtn{right:15px;bottom:15px}
-#joy{position:fixed;left:20px;bottom:20px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.2);z-index:6}
-#stick{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:#fff}
-#menu{position:fixed;inset:8% 5%;background:rgba(20,15,5,.95);border:2px solid gold;border-radius:15px;padding:12px;z-index:10;display:none;overflow:auto}
+#msg{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:20px;z-index:5;font-size:14px;white-space:nowrap}
+.btn{position:fixed;z-index:6;border:0;border-radius:50%;width:60px;height:60px;font-size:24px;background:rgba(255,215,0,.9)}
+#atk{right:15px;bottom:95px}#use{right:90px;bottom:35px}#menuBtn{right:15px;bottom:35px}
+#joy{position:fixed;left:18px;bottom:35px;width:105px;height:105px;border-radius:50%;background:rgba(255,255,255,.2);z-index:6}
+#stick{position:absolute;left:34px;top:34px;width:38px;height:38px;border-radius:50%;background:#fff}
+#hotbar{position:fixed;left:50%;transform:translateX(-50%);bottom:6px;display:flex;gap:5px;z-index:7;background:rgba(0,0,0,.45);padding:5px;border-radius:12px}
+.slot{width:52px;height:52px;background:rgba(255,255,255,.85);border:3px solid #555;border-radius:10px;font-size:27px;text-align:center;position:relative;color:#000}
+.slot small{position:absolute;right:3px;bottom:1px;font-size:12px;font-weight:bold}
+.slot.sel{border-color:#ffd700;background:#fff3b0;transform:scale(1.08)}
+#menu{position:fixed;inset:5%;background:rgba(25,18,8,.96);border:3px solid gold;border-radius:16px;padding:12px;z-index:10;display:none;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.item{background:#fff8dc;color:#000;border-radius:12px;padding:10px;text-align:center;font-size:30px}
+.item b{display:block;font-size:13px}.item span{font-size:15px;font-weight:bold}
 #menu button{display:block;width:100%;margin:6px 0;padding:11px;border-radius:10px;border:0;background:#ffd700;font-weight:bold}
 #rotate{position:fixed;inset:0;background:#111;z-index:20;display:none;align-items:center;justify-content:center;font-size:24px;text-align:center}
 @media(orientation:portrait){#rotate{display:flex}}
 </style></head><body>
 <div id="rotate">📱 Phone ulta karo<br>Landscape mein khelo</div>
-<div id="hud"></div><div id="msg">Village mein ghoomo, USE dabao</div>
+<div id="hud"></div><div id="msg">Village mein ghoomo</div>
 <div id="joy"><div id="stick"></div></div>
 <button class="btn" id="atk">⚔️</button><button class="btn" id="use">✋</button><button class="btn" id="menuBtn">🎒</button>
-<div id="menu">
-<h2>🎒 Inventory / Craft / Kingdom</h2><p id="inv"></p>
-<button onclick="craft('sword')">Craft Sword (5 Wood + 5 Stone)</button>
-<button onclick="craft('axe')">Craft Axe (3 Wood + 2 Stone)</button>
-<button onclick="craft('pickaxe')">Craft Pickaxe (3 Wood + 3 Stone)</button>
-<button onclick="upgrade()">Upgrade Hero (50 Coins)</button>
-<button onclick="hire('Archer 🏹')">Hire Archer (40 Coins)</button>
-<button onclick="hire('Swordsman ⚔️')">Hire Swordsman (40 Coins)</button>
-<button onclick="hire('Cavalry 🐎')">Hire Cavalry (80 Coins)</button>
-<button onclick="hire('Gunman 🔫')">Hire Gunman (100 Coins)</button>
+<div id="hotbar"></div>
+<div id="menu"><h2>🎒 Inventory</h2><div class="grid" id="grid"></div>
+<button onclick="craft('sword')">⚔️ Craft Sword (5🪵 + 5🪨)</button>
+<button onclick="craft('axe')">🪓 Craft Axe (3🪵 + 2🪨)</button>
+<button onclick="craft('pickaxe')">⛏️ Craft Pickaxe (3🪵 + 3🪨)</button>
+<button onclick="buyFood()">🍎 Buy Food (10🪙)</button>
+<button onclick="upgrade()">💪 Upgrade Hero (50🪙)</button>
+<button onclick="hire('Archer 🏹')">🏹 Hire Archer (40🪙)</button>
+<button onclick="hire('Swordsman ⚔️')">⚔️ Hire Swordsman (40🪙)</button>
+<button onclick="hire('Cavalry 🐎')">🐎 Hire Cavalry (80🪙)</button>
+<button onclick="hire('Gunman 🔫')">🔫 Hire Gunman (100🪙)</button>
 <button onclick="toggleMenu()">Close</button></div>
 <script>
-let scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,40,160);
-let cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
-let ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x335533,1.1));
-let sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(30,50,20);scene.add(sun);
-function box(x,y,z,w,h,d,c){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
-function cyl(x,y,z,r,h,c){let m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
-function cone(x,y,z,r,h,c){let m=new THREE.Mesh(new THREE.ConeGeometry(r,h,10),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);scene.add(m);return m}
-box(0,-.5,0,180,1,180,0x3da33d);box(150,-.5,0,140,1,180,0xe6c15a);box(-150,-.5,0,140,1,180,0xdff4ff);
-for(let i=-40;i<=40;i+=4){if(Math.abs(i)>5)box(i,3,40,4,6,2,0x888888);box(i,3,-40,4,6,2,0x888888);box(-40,3,i,2,6,4,0x888888);box(40,3,i,2,6,4,0x888888)}
-cyl(0,1,0,6,2,0xaaaaaa);cyl(0,2,0,5,.5,0x2196f3);cyl(0,4,0,.6,6,0xcccccc);cone(0,8,0,2,3,0x2196f3);
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x7ec8ff);scene.fog=new THREE.Fog(0x7ec8ff,55,190);
+let cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+let ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.shadowMap.enabled=true;document.body.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x3a6b35,1.15));
+let sun=new THREE.DirectionalLight(0xfff2cc,.95);sun.position.set(40,70,30);sun.castShadow=true;scene.add(sun);
+function mat(c){return new THREE.MeshLambertMaterial({color:c})}
+function box(x,y,z,w,h,d,c,parent){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||scene).add(m);return m}
+function cyl(x,y,z,r,h,c){let m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),mat(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
+function cone(x,y,z,r,h,c){let m=new THREE.Mesh(new THREE.ConeGeometry(r,h,12),mat(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
+function sph(x,y,z,r,c){let m=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),mat(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
+// Ground biomes, paths, plaza
+box(0,-.5,0,220,1,220,0x43a047);box(180,-.5,0,160,1,220,0xe8c66a);box(-180,-.5,0,160,1,220,0xe3f4ff);
+box(0,.06,0,10,.12,125,0xc9a86a);box(0,.06,0,125,.12,10,0xc9a86a);cyl(0,.1,0,14,.2,0xb8b0a0);
+// Clouds, grass, flowers
+for(let i=0;i<18;i++){let x=(Math.random()-.5)*340,z=(Math.random()-.5)*220;sph(x,38+Math.random()*8,z,5,0xffffff);sph(x+5,37,z,4,0xffffff);sph(x-5,37,z,4,0xffffff)}
+for(let i=0;i<350;i++){let x=(Math.random()-.5)*210,z=(Math.random()-.5)*210;cone(x,.45,z,.28,.9,0x2e7d32)}
+for(let i=0;i<180;i++){let x=(Math.random()-.5)*200,z=(Math.random()-.5)*200;sph(x,.45,z,.32,[0xff4081,0xffeb3b,0xffffff,0xba68c8,0xff7043][i%5])}
+// Bigger village walls, towers, gate
+for(let i=-62;i<=62;i+=4){if(Math.abs(i)>7)box(i,3.5,62,4,7,2.5,0x9e9e9e);box(i,3.5,-62,4,7,2.5,0x9e9e9e);box(-62,3.5,i,2.5,7,4,0x9e9e9e);box(62,3.5,i,2.5,7,4,0x9e9e9e)}
+[[-62,-62],[62,-62],[-62,62],[62,62],[-9,62],[9,62]].forEach(p=>{cyl(p[0],6,p[1],4,12,0x8d8d8d);cone(p[0],15,p[1],5,6,0x37474f)});
+// Fountain with water
+cyl(0,1,0,7,2,0xbdbdbd);cyl(0,2.05,0,6,.35,0x29b6f6);cyl(0,4.5,0,.7,7,0xe0e0e0);cyl(0,7,0,2.6,.5,0xbdbdbd);cone(0,9.3,0,1.4,3.5,0x29b6f6);
+// Beautiful houses
 let houses=[];
-function house(x,z,big,name){box(x,3,z,big?16:9,6,big?12:8,0xf3e2b3);cone(x,9,z,big?12:7,6,big?0xffd700:0xb33a2b);box(x,2,z+(big?6.1:4.1),2.5,4,.3,0x5d3317);houses.push({x,z,name,big})}
-house(0,-28,true,'City Hall');house(-22,-20,false,'House');house(22,-20,false,'House');house(-24,15,false,'Shop');house(24,15,false,'House');house(-15,28,false,'House');house(16,28,false,'House');
+function house(x,z,big,name,roof){let w=big?20:11,d=big?15:10,h=big?9:6.5;
+box(x,h/2,z,w,h,d,big?0xfff3d6:0xf7e7c3);cone(x,h+3,z,w*.78,6,roof);
+box(x,2.2,z+d/2+.16,2.6,4.4,.3,0x5d3317);sph(x+1,2.2,z+d/2+.4,.18,0xffd700);
+[-w/3,w/3].forEach(off=>{box(x+off,4,z+d/2+.16,2,2,.25,0x81d4fa);box(x+off,4,z+d/2+.3,.18,2,.1,0xffffff);box(x+off,4,z+d/2+.3,2,.18,.1,0xffffff)});
+box(x+w/3,h+2,z,1.4,4,1.4,0x8d6e63);
+for(let i=-w/2;i<=w/2;i+=2)box(x+i,.8,z+d/2+3,.25,1.6,.25,0x8d5a2b);
+houses.push({x,z,name})}
+house(0,-42,true,'City Hall',0xffb300);house(-32,-32,false,'House',0xc62828);house(32,-32,false,'House',0x6a1b9a);
+house(-38,18,false,'Shop',0x00838f);house(38,18,false,'House',0xef6c00);house(-24,42,false,'House',0x2e7d32);
+house(25,42,false,'Bakery',0xad1457);house(-45,-5,false,'House',0x283593);house(45,-5,false,'House',0x4e342e);
+// Lamps
+[[-12,-12],[12,-12],[-12,14],[12,14],[-30,0],[30,0],[0,34],[0,-24]].forEach(p=>{cyl(p[0],2.5,p[1],.18,5,0x333333);sph(p[0],5.3,p[1],.65,0xfff59d)});
+// Trees and stones
 let trees=[],stones=[];
-for(let i=0;i<70;i++){let x=(Math.random()-.5)*320,z=(Math.random()-.5)*160;if(Math.abs(x)<45&&Math.abs(z)<45)continue;
-let ice=x<-80,des=x>80;cyl(x,2,z,.5,4,0x6b3a1f);let t=cone(x,7,z,2.5,7,ice?0xbfefff:des?0x2e8b57:0x177a2e);trees.push({x,z,m:t,hp:3})}
-for(let i=0;i<45;i++){let x=(Math.random()-.5)*320,z=(Math.random()-.5)*160;if(Math.abs(x)<45&&Math.abs(z)<45)continue;
-let s=box(x,1,z,2.5,2,2.5,0x777777);stones.push({x,z,m:s,hp:3})}
-let player=new THREE.Group();scene.add(player);
-let body=box(0,0,0,1.2,1.8,.7,0x2456c8);player.add(body);body.position.y=1.6;
-let head=box(0,0,0,.8,.8,.8,0xffcc99);player.add(head);head.position.y=3;
-let crown=cone(0,0,0,.6,.7,0xffd700);player.add(crown);crown.position.y=3.8;
-let sword=box(0,0,0,.15,1.8,.15,0xdddddd);player.add(sword);sword.position.set(1,1.8,0);sword.rotation.z=-.7;
-player.position.set(0,0,18);
-let npcs=[],monsters=[],soldiers=[];
-function person(x,z,c,emoji,type){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(1,1.7,.6),new THREE.MeshLambertMaterial({color:c}));b.position.y=1.5;g.add(b);
-let h=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),new THREE.MeshLambertMaterial({color:0xffcc99}));h.position.y=2.8;g.add(h);g.position.set(x,0,z);scene.add(g);
-let o={x,z,m:g,emoji,type};npcs.push(o);return o}
-person(6,5,0xff9800,'🧑‍🌾','trade');person(-7,6,0x9c27b0,'🧙','task');person(3,-18,0xffd700,'👑','king');person(-18,10,0x00bcd4,'🧑','task');person(18,10,0xe91e63,'👩','trade');
-function monster(x,z,c,skill,hp,boss){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(boss?4:2,boss?4:2.2,boss?3:2),new THREE.MeshLambertMaterial({color:c}));b.position.y=boss?2.5:1.5;g.add(b);
-let e=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.2),new THREE.MeshBasicMaterial({color:0xff0000}));e.position.set(-.5,2.2,1.1);g.add(e);
-let e2=e.clone();e2.position.x=.5;g.add(e2);g.position.set(x,0,z);scene.add(g);
-monsters.push({x,z,m:g,skill,hp,max:hp,boss:!!boss})}
-monster(0,65,0xff5722,'🔥 Fire',60);monster(25,70,0x4caf50,'☠️ Poison',50);monster(-25,70,0x795548,'🪨 Rock',80);
-monster(120,0,0xff9800,'🔥 Desert Fire',90);monster(150,35,0xc98a2d,'🌪️ Sand Storm',90);
-monster(-120,0,0x81d4fa,'❄️ Ice',90);monster(-150,-35,0xffffff,'🥶 Freeze',100);
-box(0,5,95,10,10,2,0x222222);box(0,4,96,6,8,.5,0x9c27b0);
-box(0,-.4,180,70,1,60,0x333333);for(let i=-35;i<=35;i+=5){box(i,4,150,5,8,2,0x222222);box(i,4,210,5,8,2,0x222222)}
-monster(0,195,0x111111,'👹 BOSS Shadow Blast',350,true);monster(-12,185,0x673ab7,'🔮 Magic',70);monster(12,185,0x673ab7,'🔮 Magic',70);
-let hp=100,coins=60,wood=0,stone=0,exp=0,level=1,dmg=12,task=0,inside=false;
-let inv={sword:false,axe:false,pickaxe:false};
-let msg=t=>document.getElementById('msg').innerText=t;
-function hud(){document.getElementById('hud').innerHTML=`👑 Lv ${level} | ❤️ ${Math.ceil(hp)}<br>🪙 ${coins} 🪵 ${wood} 🪨 ${stone}<br>⭐ EXP ${exp}/${level*100} ⚔️ DMG ${dmg}<br>🛡️ Soldiers ${soldiers.length}`;
-document.getElementById('inv').innerText=`Wood ${wood} | Stone ${stone} | Coins ${coins} | Sword ${inv.sword?'✅':'❌'} Axe ${inv.axe?'✅':'❌'} Pickaxe ${inv.pickaxe?'✅':'❌'}`}
-function gainExp(n){exp+=n;if(exp>=level*100){exp-=level*100;level++;hp=100;dmg+=5;msg('🎉 Level Up! Level '+level)}}
+for(let i=0;i<90;i++){let x=(Math.random()-.5)*400,z=(Math.random()-.5)*210;if(Math.abs(x)<68&&Math.abs(z)<68)continue;
+cyl(x,2.2,z,.55,4.4,0x6b3a1f);let c=x<-100?0xcfefff:x>100?0x2e8b57:0x1b7a35;
+let t=new THREE.Group();scene.add(t);let a=sph(x,7,z,3,c),b=sph(x+2,5.8,z,2.2,c),d=sph(x-2,5.8,z,2.2,c);trees.push({x,z,parts:[a,b,d],hp:3})}
+for(let i=0;i<55;i++){let x=(Math.random()-.5)*400,z=(Math.random()-.5)*210;if(Math.abs(x)<68&&Math.abs(z)<68)continue;
+let s=sph(x,1,z,1.8,0x8a8a8a);s.scale.y=.75;stones.push({x,z,m:s,hp:3})}// Hero with head, body, arms, legs
+let hero=new THREE.Group();scene.add(hero);hero.position.set(0,0,25);
+box(0,1.55,0,1.1,1.5,.65,0x1565c0,hero);box(0,2.85,0,.95,.95,.95,0xffcc99,hero);
+box(0,3.42,0,1.05,.28,1.05,0x4e2a12,hero);box(-.22,2.95,.5,.16,.16,.05,0x111111,hero);box(.22,2.95,.5,.16,.16,.05,0x111111,hero);
+let armL=box(-.78,1.65,0,.38,1.35,.38,0x1565c0,hero),armR=box(.78,1.65,0,.38,1.35,.38,0xffcc99,hero);
+let legL=box(-.3,.45,0,.42,.95,.42,0x263238,hero),legR=box(.3,.45,0,.42,.95,.42,0x263238,hero);
+let held=null;
+// Villagers
+let npcs=[];
+[['Ali',-18,-18,0xff7043],['Sara',18,-18,0xab47bc],['King 👑',0,-32,0xffd700],['Shopkeeper',-32,24,0x26a69a],['Baker',20,35,0xec407a],['Guard',0,54,0x78909c]].forEach(n=>{
+let g=new THREE.Group();g.position.set(n[1],0,n[2]);scene.add(g);
+box(0,1.5,0,1,1.5,.6,n[3],g);box(0,2.8,0,.9,.9,.9,0xffcc99,g);box(0,3.35,0,1,.25,1,0x333333,g);
+npcs.push({name:n[0],g,x:n[1],z:n[2]})});
+// Monsters: slime, goblin, skeleton, wolf
+let mons=[];
+function spawnMon(){let kinds=[['Slime 🟢',0x66bb6a,30,6],['Goblin 👺',0x2e7d32,55,10],['Skeleton 💀',0xf5f5f5,75,14],['Wolf 🐺',0x757575,65,16]];
+let k=kinds[Math.floor(Math.random()*kinds.length)];let g=new THREE.Group();scene.add(g);
+let x=hero.position.x+(Math.random()-.5)*130,z=hero.position.z+(Math.random()-.5)*130;
+if(Math.abs(x)<70&&Math.abs(z)<70)z=85;g.position.set(x,0,z);
+if(k[0].includes('Slime')){let s=new THREE.Mesh(new THREE.SphereGeometry(1.3,16,12),mat(k[1]));s.position.y=1;g.add(s)}
+else if(k[0].includes('Wolf')){box(0,1,0,2.4,1,1,k[1],g);box(1.6,1.4,0,.9,.8,.8,k[1],g);box(-1.6,1.5,0,.9,.25,.25,k[1],g)}
+else{box(0,1.5,0,1.1,1.6,.7,k[1],g);box(0,2.9,0,1,1,1,k[0].includes('Skeleton')?0xffffff:0x7cb342,g);
+box(-.25,3,.52,.18,.18,.05,0xff0000,g);box(.25,3,.52,.18,.18,.05,0xff0000,g)}
+mons.push({name:k[0],g,hp:k[2],dmg:k[3]})}
+for(let i=0;i<14;i++)spawnMon();
+// Game state
+let hp=100,maxhp=100,level=1,xp=0,coins=30,wood=0,stone=0,food=3,army=[],tool='hand',has={sword:false,axe:false,pickaxe:false};
+let items=[['hand','✋','Haath'],['sword','⚔️','Sword'],['axe','🪓','Axe'],['pickaxe','⛏️','Pickaxe'],['food','🍎','Khana']];
+function say(t){document.getElementById('msg').innerText=t}
+function drawHotbar(){document.getElementById('hotbar').innerHTML=items.map(i=>
+`<div class="slot ${tool==i[0]?'sel':''}" onclick="selectTool('${i[0]}')">${i[1]}<small>${i[0]=='food'?food:''}</small></div>`).join('')}
+function selectTool(t){
+if(t=='sword'&&!has.sword)return say('Pehle Sword craft karo 🎒');
+if(t=='axe'&&!has.axe)return say('Pehle Axe craft karo 🎒');
+if(t=='pickaxe'&&!has.pickaxe)return say('Pehle Pickaxe craft karo 🎒');
+tool=t;drawHotbar();drawHeld();say(items.find(i=>i[0]==t)[2]+' pakar liya')}
+function drawHeld(){if(held)hero.remove(held);held=new THREE.Group();held.position.set(.85,1.1,.45);hero.add(held);
+if(tool=='sword'){box(0,.75,0,.16,1.5,.08,0xdfe6ee,held);box(0,0,0,.65,.14,.14,0xffd700,held)}
+if(tool=='axe'){box(0,.45,0,.15,1.25,.15,0x8d5a2b,held);box(.32,.95,0,.65,.55,.1,0xb0bec5,held)}
+if(tool=='pickaxe'){box(0,.45,0,.15,1.25,.15,0x8d5a2b,held);box(0,1.05,0,1.25,.16,.12,0xb0bec5,held)}
+if(tool=='food'){let a=new THREE.Mesh(new THREE.SphereGeometry(.42,14,12),mat(0xe53935));a.position.y=.25;held.add(a);box(0,.72,0,.1,.3,.1,0x5d3317,held)}}
+function hud(){document.getElementById('hud').innerHTML=
+`❤️ ${Math.ceil(hp)}/${maxhp} ⭐ Lv ${level} (${xp}/100)<br>🪙 ${coins} 🪵 ${wood} 🪨 ${stone} 🍎 ${food}<br>👥 Army: ${army.length} ${army.join(' ')}`;
+document.getElementById('grid').innerHTML=
+[['🪵','Wood',wood],['🪨','Stone',stone],['🪙','Coins',coins],['🍎','Food',food],
+['⚔️','Sword',has.sword?1:0],['🪓','Axe',has.axe?1:0],['⛏️','Pickaxe',has.pickaxe?1:0],['❤️','Health',Math.ceil(hp)]]
+.map(i=>`<div class="item">${i[0]}<b>${i[1]}</b><span>x ${i[2]}</span></div>`).join('');drawHotbar()}
 function toggleMenu(){let m=document.getElementById('menu');m.style.display=m.style.display=='block'?'none':'block';hud()}
 document.getElementById('menuBtn').onclick=toggleMenu;
 function craft(t){let cost={sword:[5,5],axe:[3,2],pickaxe:[3,3]}[t];
-if(wood>=cost[0]&&stone>=cost[1]){wood-=cost[0];stone-=cost[1];inv[t]=true;if(t=='sword')dmg+=18;msg('✅ '+t+' ban gaya!')}else msg('❌ Wood/Stone kam hai');hud()}
-function upgrade(){if(coins>=50){coins-=50;dmg+=8;hp=100;msg('💪 Hero upgrade ho gaya!')}else msg('❌ 50 coins chahiye');hud()}
-function hire(type){let price=type.includes('Cavalry')?80:type.includes('Gunman')?100:40;
-if(coins<price){msg('❌ Coins kam hain');return}coins-=price;
-let s=person(player.position.x+3,player.position.z+3,0x2e7d32,type,'soldier');s.type=type;soldiers.push(s);msg('✅ '+type+' hire ho gaya!');hud()}
+if(has[t])return say('Ye pehle se hai');
+if(wood<cost[0]||stone<cost[1])return say('Chahiye '+cost[0]+' Wood + '+cost[1]+' Stone');
+wood-=cost[0];stone-=cost[1];has[t]=true;say(t+' ban gaya! Neeche se select karo');hud();selectTool(t)}
+function buyFood(){if(coins<10)return say('10 coins chahiye');coins-=10;food++;say('Food mil gaya');hud()}
+function upgrade(){if(coins<50)return say('50 coins chahiye');coins-=50;level++;maxhp+=25;hp=maxhp;say('Hero upgrade! Level '+level);hud()}
+function hire(n){let c=n.includes('Gun')?100:n.includes('Cavalry')?80:40;
+if(coins<c)return say(c+' coins chahiye');coins-=c;army.push(n);say(n+' army mein shamil!');hud()}
 let joy={x:0,y:0},joyEl=document.getElementById('joy'),stick=document.getElementById('stick');
-joyEl.addEventListener('touchmove',e=>{e.preventDefault();let r=joyEl.getBoundingClientRect(),t=e.touches[0];
-joy.x=Math.max(-1,Math.min(1,(t.clientX-r.left-55)/40));joy.y=Math.max(-1,Math.min(1,(t.clientY-r.top-55)/40));
-stick.style.left=(35+joy.x*32)+'px';stick.style.top=(35+joy.y*32)+'px'},{passive:false});
-joyEl.addEventListener('touchend',()=>{joy.x=joy.y=0;stick.style.left='35px';stick.style.top='35px'});
-function near(o,d){return Math.hypot(player.position.x-o.x,player.position.z-o.z)<d}
+function moveJoy(e){let r=joyEl.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+let dx=t.clientX-(r.left+52),dy=t.clientY-(r.top+52),d=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);
+joy.x=Math.cos(a)*d/38;joy.y=Math.sin(a)*d/38;stick.style.left=(34+joy.x*34)+'px';stick.style.top=(34+joy.y*34)+'px'}
+joyEl.addEventListener('touchstart',moveJoy);joyEl.addEventListener('touchmove',moveJoy);
+joyEl.addEventListener('touchend',()=>{joy.x=joy.y=0;stick.style.left='34px';stick.style.top='34px'});
+function dist(x,z){return Math.hypot(hero.position.x-x,hero.position.z-z)}
+function gainXP(n){xp+=n;if(xp>=100){xp-=100;level++;maxhp+=20;hp=maxhp;say('Level Up! '+level)}}
 document.getElementById('atk').onclick=()=>{
-let t=trees.find(o=>near(o,5));if(t){t.hp-=inv.axe?3:1;if(t.hp<=0){scene.remove(t.m);trees.splice(trees.indexOf(t),1);wood+=4;msg('🪵 +4 Wood')}hud();return}
-let s=stones.find(o=>near(o,5));if(s){s.hp-=inv.pickaxe?3:1;if(s.hp<=0){scene.remove(s.m);stones.splice(stones.indexOf(s),1);stone+=4;msg('🪨 +4 Stone')}hud();return}
-let m=monsters.find(o=>near(o,6));if(m){m.hp-=dmg;msg(m.skill+' Monster HP '+Math.max(0,m.hp));
-if(m.hp<=0){scene.remove(m.m);monsters.splice(monsters.indexOf(m),1);let reward=m.boss?300:35;coins+=reward;gainExp(m.boss?150:35);msg('🎉 Monster hara! +'+reward+' coins')}hud();return}
-msg('⚔️ Paas koi tree, stone ya monster nahi')};
+armR.rotation.x=-2;setTimeout(()=>armR.rotation.x=0,180);
+if(tool=='food'){if(food<=0)return say('Khana khatam, Shop se lo');if(hp>=maxhp)return say('Health full hai');
+food--;hp=Math.min(maxhp,hp+35);say('Khana khaya, +35 health');hud();return}
+let hit=false;
+mons.forEach(m=>{if(m.g.position.distanceTo(hero.position)<5){hit=true;
+let dmg=tool=='sword'?30+level*3:tool=='axe'?18:tool=='pickaxe'?15:10;m.hp-=dmg;say(m.name+' ko '+dmg+' damage!');
+if(m.hp<=0){scene.remove(m.g);m.dead=true;coins+=15;food+=Math.random()<.4?1:0;gainXP(25);say(m.name+' mar gaya! +15 coins');setTimeout(spawnMon,2500)}}});
+mons=mons.filter(m=>!m.dead);
+trees.forEach(t=>{if(dist(t.x,t.z)<5){hit=true;if(tool!='axe')return say('Darakht ke liye Axe select karo');
+t.hp--;wood+=2;say('+2 Wood');if(t.hp<=0){t.parts.forEach(p=>scene.remove(p));t.x=9999;gainXP(8)}}});
+stones.forEach(s=>{if(dist(s.x,s.z)<5){hit=true;if(tool!='pickaxe')return say('Stone ke liye Pickaxe select karo');
+s.hp--;stone+=2;say('+2 Stone');if(s.hp<=0){scene.remove(s.m);s.x=9999;gainXP(8)}}});
+if(!hit)say('Darakht, stone ya monster ke paas jao');hud()};
 document.getElementById('use').onclick=()=>{
-if(inside){player.position.set(0,0,18);inside=false;msg('Village wapis aa gaye');return}
-let h=houses.find(o=>near(o,8));if(h){inside=true;player.position.set(0,0,-105);msg('🏠 '+h.name+' ke andar ho. USE dabao bahir janay ke liye');return}
-let n=npcs.find(o=>near(o,5));
-if(n){if(n.type=='trade'){if(wood>=5){wood-=5;coins+=30;msg('🤝 Trade! 5 Wood = 30 Coins')}else msg('🧑‍🌾 Mujhe 5 Wood do, 30 Coins dunga')}
-else if(n.type=='task'){if(task==0){task=1;msg('📜 Task: 1 Monster maro')}else{msg('📜 Task complete, +40 Coins');coins+=40;gainExp(30);task=0}}
-else if(n.type=='king')msg('👑 City Hall: Apna kingdom banao, soldiers hire karo!');
-hud();return}
-if(Math.hypot(player.position.x,player.position.z-95)<8){player.position.set(0,0,160);msg('🕳️ Dungeon! Boss ko maro 👹');return}
-if(player.position.z>145&&Math.hypot(player.position.x,player.position.z-155)<8){player.position.set(0,0,88);msg('Dungeon se bahir');return}
-msg('✋ Ghar, villager ya dungeon ke paas ja kar USE dabao')};
-box(0,-.5,-110,30,1,25,0x8d6e63);box(0,4,-122,30,8,1,0xf3e2b3);box(-8,1,-112,5,2,3,0x795548);box(8,1,-112,4,2,6,0x3f51b5);cyl(0,1,-108,2,2,0xffd700);
-function loop(){requestAnimationFrame(loop);
-player.position.x+=joy.x*.28;player.position.z+=joy.y*.28;
-if(joy.x||joy.y)player.rotation.y=Math.atan2(joy.x,joy.y);
-cam.position.set(player.position.x,18,player.position.z+24);cam.lookAt(player.position.x,2,player.position.z-5);
-monsters.forEach(m=>{let d=Math.hypot(player.position.x-m.x,player.position.z-m.z);
-if(d<28&&d>3){m.x+=(player.position.x-m.x)/d*.07;m.z+=(player.position.z-m.z)/d*.07}
-if(d<=3.5)hp-=.08;m.m.position.set(m.x,0,m.z);m.m.lookAt(player.position.x,0,player.position.z)});
-soldiers.forEach((s,i)=>{let tx=player.position.x+(i%4-1.5)*3,tz=player.position.z+4+Math.floor(i/4)*3;
-s.x+=(tx-s.x)*.05;s.z+=(tz-s.z)*.05;s.m.position.set(s.x,0,s.z)});
-if(hp<=0){hp=100;coins=Math.max(0,coins-20);player.position.set(0,0,18);msg('💀 Tum mar gaye! Village mein respawn')}
-hud();ren.render(scene,cam)}
-loop();
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+let n=npcs.find(n=>dist(n.x,n.z)<6);if(n)return say(n.name+': Village ke bahar monsters hain, pehle axe aur pickaxe banao!');
+let h=houses.find(h=>dist(h.x,h.z)<13);if(h)return say(h.name);
+if(dist(0,0)<10){hp=maxhp;say('Fountain se health full!');hud();return}
+say('Kisi bande ya ghar ke paas jao')};
+let frame=0;
+function loop(){requestAnimationFrame(loop);frame++;
+let sp=.32;hero.position.x+=joy.x*sp;hero.position.z+=joy.y*sp;
+hero.position.x=Math.max(-240,Math.min(240,hero.position.x));hero.position.z=Math.max(-105,Math.min(105,hero.position.z));
+if(joy.x||joy.y){hero.rotation.y=Math.atan2(joy.x,joy.y);
+let s=Math.sin(frame*.35)*.7;armL.rotation.x=s;legL.rotation.x=-s;legR.rotation.x=s;if(tool=='hand')armR.rotation.x=-s}
+cam.position.set(hero.position.x,15,hero.position.z+19);cam.lookAt(hero.position.x,2,hero.position.z-4);
+mons.forEach(m=>{let d=m.g.position.distanceTo(hero.position);
+if(d<32&&d>2.6){m.g.position.x+=(hero.position.x-m.g.position.x)/d*.11;m.g.position.z+=(hero.position.z-m.g.position.z)/d*.11;
+m.g.rotation.y=Math.atan2(hero.position.x-m.g.position.x,hero.position.z-m.g.position.z)}
+if(d<=2.6&&frame%55==0){hp-=m.dmg;say(m.name+' ne mara! -'+m.dmg);
+if(hp<=0){hp=maxhp;coins=Math.max(0,coins-20);hero.position.set(0,0,25);say('Mar gaye! Village mein wapas, -20 coins')}hud()}});
+if(frame%30==0)hud();
+ren.render(scene,cam)}
+drawHeld();hud();loop();
 </script></body></html>
